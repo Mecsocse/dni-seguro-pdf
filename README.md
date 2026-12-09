@@ -63,6 +63,12 @@ Utilidad abierta en **un único archivo HTML (`index.html`)** sin librerías ext
 
 ---
 
+## Otros proyectos hermanos en 1 HTML (MIT · 100% offline)
+
+- 📍 **[exif-limpio-offline](https://github.com/Mecsocse/exif-limpio-offline)** — Ver y borrar coordenadas GPS y metadatos EXIF ocultos de fotos y pixelar matrículas o caras 100% offline ([Versión web con modo lote](https://getminitools.com/es/quitar-metadatos-exif/)).
+- ⚡ **[minitools-mcp](https://github.com/Mecsocse/minitools-mcp)** — Servidor MCP público y gratuito de calculadoras deterministas (nómina/IRPF, paga extra, SEPE, alquiler IRAV/IPC, hipoteca, IVA y días hábiles).
+
+---
 ## License
 
 MIT License — see [`LICENSE`](LICENSE).
