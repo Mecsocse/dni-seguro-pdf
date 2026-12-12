@@ -26,6 +26,7 @@ Most cybersecurity agencies (EU GDPR authorities / INCIBE / NIST guidance) recom
 - **Irreversible Blackout & Mosaic Pixelation:** Drag boxes directly over sensitive fields (CAN, serial number, signature). Pixelated areas are downsampled directly on Canvas before watermarking so original digits cannot be reconstructed in PDF editors.
 - **Instant `EN / ES` Language Toggle:** Automatically defaults to English or Spanish based on `navigator.language`, with one-click switching.
 - **Direct Export:** Download A4 `.png`, tight **Cropped PNG**, or save cleanly as A4 `.pdf` via native `@media print`.
+- **Clear Format Errors:** Unsupported or unreadable files show an inline warning instead of failing silently (with a HEIC/HEIF-specific hint in browsers that can't decode it).
 
 ### Usage
 
@@ -52,6 +53,7 @@ Utilidad abierta en **un único archivo HTML (`index.html`)** sin librerías ext
 - **⬛ Censura y pixelado irreversible (petición de la comunidad):** Selecciona `+ Rectángulo Negro` o `+ Pixelar Zona` y arrastra sobre el CAN, nº de soporte o firma antes de exportar. Los píxeles se reescriben directamente sobre el lienzo HTML5, de modo que ningún editor PDF puede levantar la caja negra para ver debajo.
 - **🌐 Selector instantáneo `ES / EN`:** Detecta el idioma del navegador automáticamente y permite alternar español/inglés en un clic.
 - **🪪 Tamaño real de tarjeta ISO ID-1 (85,6 × 54 mm)** sobre folio A4 (`1240 × 1754 px`).
+- **⚠️ Aviso de formatos no soportados:** Los archivos ilegibles muestran un aviso en línea en lugar de fallar silenciosamente (con una pista específica para HEIC/HEIF en navegadores que no lo decodifican).
 
 ### Uso rápido
 

@@ -19,6 +19,7 @@
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-bottom: 14px; }
     .slot { border: 2px dashed var(--border); border-radius: 10px; padding: 14px; text-align: center; background: #f1f5f9; }
     .slot label { display: block; font-weight: 700; margin-bottom: 8px; font-size: 0.9rem; }
+    .warn { margin: 0 0 14px; padding: 10px 12px; border: 1px solid #f59e0b; background: #fffbeb; color: #92400e; border-radius: 10px; font-size: 0.88rem; line-height: 1.45; }
     .ctrl { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 12px; }
     input[type="text"] { flex: 1 1 260px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.94rem; }
     .chk-opt { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 0.88rem; cursor: pointer; }
@@ -64,6 +65,8 @@
             <input type="file" id="f-back" accept="image/*" onchange="loadSide('back', this.files[0])">
           </div>
         </div>
+
+        <div id="load-warning" class="warn" role="alert" hidden></div>
 
         <div class="ctrl">
           <input type="text" id="wm-text" value="ID COPY - FOR VERIFICATION ONLY" maxlength="90" oninput="renderSheet()" aria-label="Watermark text">
@@ -120,6 +123,11 @@
         pixel: '▦ Pixelate Zone',
         undo: '↩️ Undo',
         clear: '🗑️ Clear',
+        sideFront: 'front',
+        sideBack: 'back',
+        unsupportedHeic: '⚠️ Couldn\'t open the {side} image. This browser can\'t display HEIC/HEIF — try a JPG or PNG, or open this page in Safari 17+.',
+        unsupportedGeneric: '⚠️ Couldn\'t open the {side} image. Please use a JPG or PNG file.',
+        readError: '⚠️ Couldn\'t read the {side} file. Please try again or use a JPG or PNG file.',
         placeholder: 'Select Front & Back photos above to generate a protected A4 copy',
         outName: 'protected-id-copy.png',
         outCropName: 'protected-id-cropped.png',
@@ -142,6 +150,11 @@
         pixel: '▦ Pixelar Zona',
         undo: '↩️ Deshacer',
         clear: '🗑️ Limpiar',
+        sideFront: 'anverso',
+        sideBack: 'reverso',
+        unsupportedHeic: '⚠️ No se pudo abrir la imagen del {side}. Este navegador no puede mostrar HEIC/HEIF: usa un JPG o PNG, o abre esta página en Safari 17+.',
+        unsupportedGeneric: '⚠️ No se pudo abrir la imagen del {side}. Usa un archivo JPG o PNG.',
+        readError: '⚠️ No se pudo leer el archivo del {side}. Inténtalo de nuevo o usa un archivo JPG o PNG.',
         placeholder: 'Sube anverso y reverso para generar la copia A4 segura',
         outName: 'copia-dni-segura.png',
         outCropName: 'copia-dni-recortada.png',
@@ -156,9 +169,43 @@
     let currentLang = /^es\b/i.test(navigator.language || '') ? 'es' : 'en';
     const imgs = { front: null, back: null };
     const redacts = []; // { x, y, w, h, mode: 'black'|'pixel' }
+    let loadWarning = null; // { side: 'front'|'back', kind: 'heic'|'generic'|'read' }
     let drawnRects = [];
     let drawMode = null;
     let dragDraft = null;
+
+    function warningText(w) {
+      const c = COPY[currentLang];
+      const side = w.side === 'front' ? c.sideFront : c.sideBack;
+      if (w.kind === 'heic') return c.unsupportedHeic.replace('{side}', side);
+      if (w.kind === 'read') return c.readError.replace('{side}', side);
+      return c.unsupportedGeneric.replace('{side}', side);
+    }
+
+    function showLoadWarning(side, kind) {
+      loadWarning = { side, kind };
+      const el = document.getElementById('load-warning');
+      el.textContent = warningText(loadWarning);
+      el.hidden = false;
+    }
+
+    function clearLoadWarning(side) {
+      if (loadWarning && side && loadWarning.side !== side) return;
+      loadWarning = null;
+      const el = document.getElementById('load-warning');
+      el.hidden = true;
+      el.textContent = '';
+    }
+
+    function failLoad(side, kind) {
+      imgs[side] = null;
+      showLoadWarning(side, kind);
+      renderSheet();
+    }
+
+    function looksLikeHeic(file) {
+      return /heic|heif/i.test(file.type || '') || /\.(heic|heif)$/i.test(file.name || '');
+    }
 
     function setLang(lang) {
       const prevDef = COPY[currentLang].wmDefault;
@@ -183,6 +230,7 @@
       document.getElementById('t-undo').textContent = c.undo;
       document.getElementById('t-clear').textContent = c.clear;
       document.getElementById('t-footer').innerHTML = c.footer;
+      if (loadWarning) document.getElementById('load-warning').textContent = warningText(loadWarning);
       const wmInput = document.getElementById('wm-text');
       if (!wmInput.value.trim() || wmInput.value === prevDef) wmInput.value = c.wmDefault;
       renderSheet();
@@ -207,9 +255,11 @@
     function loadSide(key, file) {
       if (!file) return;
       const reader = new FileReader();
+      reader.onerror = () => failLoad(key, 'read');
       reader.onload = e => {
         const im = new Image();
-        im.onload = () => { imgs[key] = im; renderSheet(); };
+        im.onerror = () => failLoad(key, looksLikeHeic(file) ? 'heic' : 'generic');
+        im.onload = () => { imgs[key] = im; clearLoadWarning(key); renderSheet(); };
         im.src = e.target.result;
       };
       reader.readAsDataURL(file);
