@@ -3,15 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Offline ID Card Watermark &amp; Redact — Single HTML File (MIT)</title>
+  <title>Offline ID Card Watermark, Redact &amp; Steganography — Single HTML File (MIT)</title>
   <style>
-    :root { --bg: #f8fafc; --card: #ffffff; --text: #0f172a; --muted: #475569; --border: #cbd5e1; --accent: #2563eb; --dark: #09090b; }
+    :root { --bg: #f8fafc; --card: #ffffff; --text: #0f172a; --muted: #475569; --border: #cbd5e1; --accent: #2563eb; --dark: #09090b; --ok: #059669; }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; padding: 20px 14px; background: var(--bg); color: var(--text); }
     .wrap { max-width: 860px; margin: 0 auto; }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 22px; box-shadow: 0 4px 18px rgba(0,0,0,0.04); }
     .topbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; justify-content: space-between; margin-bottom: 8px; }
-    h1 { margin: 0; font-size: 1.45rem; }
+    h1 { margin: 0; font-size: 1.42rem; }
     .lang-switch { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
     .lang-btn { border: none; background: #fff; color: var(--muted); padding: 6px 10px; font-weight: 700; font-size: 0.82rem; cursor: pointer; }
     .lang-btn.active { background: var(--accent); color: #fff; }
@@ -21,7 +21,7 @@
     .slot label { display: block; font-weight: 700; margin-bottom: 8px; font-size: 0.9rem; }
     .ctrl { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 12px; }
     input[type="text"] { flex: 1 1 260px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.94rem; }
-    .chk-opt { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 0.88rem; cursor: pointer; }
+    .chk-opt { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 0.86rem; cursor: pointer; }
     .actions-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
     .redact-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 12px; background: #f1f5f9; border: 1px solid var(--border); border-radius: 10px; margin-bottom: 14px; font-size: 0.86rem; }
     .btn { padding: 9px 14px; border: 1px solid transparent; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.88rem; }
@@ -32,6 +32,11 @@
     .preview-box { margin-top: 10px; text-align: center; background: #e2e8f0; padding: 14px; border-radius: 10px; }
     canvas { max-width: 100%; height: auto; background: #fff; box-shadow: 0 4px 16px rgba(0,0,0,0.12); display: block; margin: 0 auto; }
     canvas.draw-mode { cursor: crosshair; touch-action: none; }
+    details.verify-box { margin-top: 14px; padding: 12px 14px; background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; font-size: 0.88rem; }
+    details.verify-box summary { font-weight: 700; cursor: pointer; }
+    .verify-out { margin-top: 10px; padding: 10px 12px; border-radius: 8px; display: none; font-weight: 600; }
+    .verify-out.ok { display: block; background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; }
+    .verify-out.miss { display: block; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
     @media print {
       body { padding: 0; background: #fff; }
       .no-print { display: none !important; }
@@ -46,13 +51,14 @@
     <div class="card">
       <div class="no-print">
         <div class="topbar">
-          <h1 id="t-title">🪪 Offline ID Watermark &amp; Redact (Single HTML · MIT)</h1>
+          <h1 id="t-title">🪪 Offline ID Watermark, Redact &amp; Steganography (Single HTML · MIT)</h1>
           <div class="lang-switch" role="group" aria-label="Language switch">
             <button type="button" class="lang-btn" id="btn-lang-en" onclick="setLang('en')">EN</button>
             <button type="button" class="lang-btn" id="btn-lang-es" onclick="setLang('es')">ES</button>
+            <button type="button" class="lang-btn" id="btn-lang-pt" onclick="setLang('pt')">PT</button>
           </div>
         </div>
-        <p class="sub" id="t-sub">Combine both sides of an ID/license on A4 in grayscale with diagonal watermark and pixel/blackout redaction — 100% locally in Canvas memory with zero network requests.</p>
+        <p class="sub" id="t-sub">Combine both sides of an ID/license on A4 in grayscale with diagonal watermark, irreversible pixel/blackout redaction, and optional invisible LSB leak-trace steganography — 100% locally in Canvas memory with zero network requests.</p>
 
         <div class="grid">
           <div class="slot">
@@ -72,6 +78,9 @@
           </label>
           <label class="chk-opt">
             <input type="checkbox" id="wm-card-only" checked onchange="renderSheet()"> <span id="t-cardonly">Fit text inside each card</span>
+          </label>
+          <label class="chk-opt">
+            <input type="checkbox" id="stego-toggle" checked> <span id="t-stego">🕵️ Invisible LSB trace (PNG)</span>
           </label>
         </div>
 
@@ -95,6 +104,13 @@
         <canvas id="sheet" width="1240" height="1754"></canvas>
       </div>
 
+      <details class="verify-box no-print">
+        <summary id="t-ver-sum">🔍 Verify invisible leak-trace signature (decode exported PNG)</summary>
+        <p id="t-ver-desc" style="margin:8px 0; color:var(--muted); font-size:0.84rem;">Select a PNG generated by this tool to decode the hidden LSB recipient/date fingerprint. Note: lossless PNG preserves the LSB trace 100%, while JPEG recompression (e.g. WhatsApp photo mode) strips LSB bits.</p>
+        <input type="file" id="f-verify" accept="image/png,image/*" onchange="verifyStegoFile(this.files[0])">
+        <div id="verify-out" class="verify-out"></div>
+      </details>
+
       <p class="no-print" id="t-footer" style="margin-top:14px; font-size:0.85rem; color:var(--muted); text-align:center;">
         Prefer direct binary <code>.pdf</code> download on mobile? Try <a href="https://getminitools.com/id-card-watermark-pdf/" target="_blank" rel="noopener">MiniTools ID Watermark PDF</a>.
       </p>
@@ -104,13 +120,14 @@
   <script>
     const COPY = {
       en: {
-        title: '🪪 Offline ID Watermark & Redact (Single HTML · MIT)',
-        sub: 'Combine both sides of an ID, driver\'s license, or passport on A4 in grayscale with card-fitted diagonal watermark and irreversible pixel/blackout redaction — 100% offline in Canvas memory.',
+        title: '🪪 Offline ID Watermark, Redact & Steganography (Single HTML · MIT)',
+        sub: 'Combine both sides of an ID, driver\'s license, or passport on A4 in grayscale with card-fitted diagonal watermark, irreversible pixel/blackout redaction, and invisible LSB leak-trace steganography (48MP iOS Safari safe) — 100% offline.',
         front: '1. Front Side',
         back: '2. Back Side',
         wmDefault: 'ID COPY - FOR VERIFICATION ONLY',
         bw: 'Grayscale (B&W)',
         cardOnly: 'Fit text inside card',
+        stego: '🕵️ Invisible LSB trace (PNG)',
         dl: '💾 Download A4 PNG',
         dlCrop: '✂️ Cropped PNG',
         print: '🖨️ Save PDF (A4)',
@@ -121,18 +138,23 @@
         undo: '↩️ Undo',
         clear: '🗑️ Clear',
         placeholder: 'Select Front & Back photos above to generate a protected A4 copy',
+        verSum: '🔍 Verify invisible leak-trace signature (decode exported PNG)',
+        verDesc: 'Select a PNG generated by this tool to decode the hidden LSB recipient/date fingerprint. Lossless PNG preserves the trace 100%; JPEG recompression (e.g. WhatsApp photo mode) strips LSB bits.',
+        verOk: '✅ Hidden trace verified:',
+        verMiss: '❌ No valid invisible LSB trace found (either not embedded or stripped by JPEG recompression).',
         outName: 'protected-id-copy.png',
         outCropName: 'protected-id-cropped.png',
         footer: 'Prefer direct binary <code>.pdf</code> download on mobile? Try <a href="https://getminitools.com/id-card-watermark-pdf/" target="_blank" rel="noopener">MiniTools ID Watermark PDF</a>.'
       },
       es: {
-        title: '🪪 DNI Seguro Offline — Blanco y Negro, Censura y Marca de Agua (MIT)',
-        sub: 'Une anverso y reverso del DNI en blanco y negro con marca de agua diagonal ajustada a cada tarjeta y zonas tapadas/pixeladas de forma irreversible 100% en local. Cero peticiones de red.',
+        title: '🪪 DNI Seguro Offline — B/N, Censura y Esteganografía LSB (MIT)',
+        sub: 'Une anverso y reverso del DNI en blanco y negro con marca de agua diagonal ajustada, censura/pixelado irreversible y marca invisible anti-filtración (esteganografía LSB, seguro para fotos de 48MP en iOS) 100% en local.',
         front: '1. Cara Frontal (Anverso)',
         back: '2. Cara Trasera (Reverso)',
         wmDefault: 'COPIA DNI - SOLO PARA ESTE TRÁMITE',
         bw: 'Blanco y Negro',
         cardOnly: 'Texto solo sobre el DNI',
+        stego: '🕵️ Marca invisible LSB (PNG)',
         dl: '💾 Descargar PNG (A4)',
         dlCrop: '✂️ PNG recortado',
         print: '🖨️ Guardar PDF (A4)',
@@ -143,17 +165,50 @@
         undo: '↩️ Deshacer',
         clear: '🗑️ Limpiar',
         placeholder: 'Sube anverso y reverso para generar la copia A4 segura',
+        verSum: '🔍 Verificar marca invisible anti-filtración (leer PNG exportado)',
+        verDesc: 'Selecciona un PNG exportado con esta herramienta para leer la firma LSB oculta (destinatario + fecha). El PNG sin pérdida la conserva al 100%; la recompresión JPEG (p. ej. WhatsApp como foto) borra los bits LSB.',
+        verOk: '✅ Marca invisible verificada:',
+        verMiss: '❌ No se encontró ninguna marca invisible LSB válida (no incrustada o eliminada por recompresión JPEG).',
         outName: 'copia-dni-segura.png',
         outCropName: 'copia-dni-recortada.png',
         footer: '¿Prefieres descarga directa en archivo <code>.pdf</code> desde el móvil? Prueba <a href="https://getminitools.com/es/dni-dos-caras-en-pdf/" target="_blank" rel="noopener">MiniTools DNI Dos Caras en PDF</a>.'
+      },
+      pt: {
+        title: '🪪 RG/CNH Seguro Offline — P&B, Tarja e Esteganografia LSB (MIT)',
+        sub: 'Junta frente e verso do RG ou CNH em preto e branco com marca d\'água diagonal, tarja/pixelização irreversível e marca invisível anti-vazamento (esteganografia LSB, seguro para fotos de 48MP no iOS) 100% offline.',
+        front: '1. Frente do Documento',
+        back: '2. Verso do Documento',
+        wmDefault: 'CÓPIA RG/CNH - USO EXCLUSIVO CADASTRO',
+        bw: 'Preto e Branco',
+        cardOnly: 'Texto só no documento',
+        stego: '🕵️ Marca invisível LSB (PNG)',
+        dl: '💾 Baixar PNG (A4)',
+        dlCrop: '✂️ PNG Recortado',
+        print: '🖨️ Salvar PDF (A4)',
+        redactLbl: '⬛ Ocultar CPF / assinatura / nº série (arraste na folha):',
+        view: '🖱️ Ver / Rolar',
+        black: '⬛ Tarja Preta',
+        pixel: '▦ Pixelar Área',
+        undo: '↩️ Desfazer',
+        clear: '🗑️ Limpar',
+        placeholder: 'Selecione frente e verso acima para gerar a cópia A4 protegida',
+        verSum: '🔍 Verificar marca invisível anti-vazamento (ler PNG exportado)',
+        verDesc: 'Selecione um PNG gerado aqui para decodificar a assinatura LSB oculta (destinatário + data). O PNG sem perda preserva 100%; a recompressão JPEG (ex.: WhatsApp como foto) apaga os bits LSB.',
+        verOk: '✅ Marca invisível verificada:',
+        verMiss: '❌ Nenhuma marca invisível LSB válida encontrada (não embutida ou apagada por recompressão JPEG).',
+        outName: 'copia-rg-segura.png',
+        outCropName: 'copia-rg-recortada.png',
+        footer: 'Prefere baixar direto em <code>.pdf</code> no celular? Experimente <a href="https://getminitools.com/pt/documento-frente-e-verso-pdf/" target="_blank" rel="noopener">MiniTools RG/CNH Frente e Verso em PDF</a>.'
       }
     };
 
     const CARD_W = 506; // 85.6 mm @ ~150 dpi on A4 (1240x1754)
     const CARD_H = Math.round(CARD_W * (54 / 85.6));
     const CARD_Y = { front: 340, back: 840 };
+    const MAX_WORK_SIDE = 2400; // Prevents iOS Safari ~16.7MP canvas getImageData/toBlob silent failure on 48MP photos
 
-    let currentLang = /^es\b/i.test(navigator.language || '') ? 'es' : 'en';
+    const navLang = (navigator.language || '').toLowerCase();
+    let currentLang = navLang.startsWith('pt') ? 'pt' : (navLang.startsWith('es') ? 'es' : 'en');
     const imgs = { front: null, back: null };
     const redacts = []; // { x, y, w, h, mode: 'black'|'pixel' }
     let drawnRects = [];
@@ -162,17 +217,17 @@
 
     function setLang(lang) {
       const prevDef = COPY[currentLang].wmDefault;
-      currentLang = lang === 'es' ? 'es' : 'en';
+      currentLang = COPY[lang] ? lang : 'en';
       const c = COPY[currentLang];
       document.documentElement.lang = currentLang;
-      document.getElementById('btn-lang-en').classList.toggle('active', currentLang === 'en');
-      document.getElementById('btn-lang-es').classList.toggle('active', currentLang === 'es');
+      ['en', 'es', 'pt'].forEach(k => document.getElementById('btn-lang-' + k).classList.toggle('active', currentLang === k));
       document.getElementById('t-title').textContent = c.title;
       document.getElementById('t-sub').textContent = c.sub;
       document.getElementById('t-front').textContent = c.front;
       document.getElementById('t-back').textContent = c.back;
       document.getElementById('t-bw').textContent = c.bw;
       document.getElementById('t-cardonly').textContent = c.cardOnly;
+      document.getElementById('t-stego').textContent = c.stego;
       document.getElementById('t-dl').textContent = c.dl;
       document.getElementById('t-dlcrop').textContent = c.dlCrop;
       document.getElementById('t-print').textContent = c.print;
@@ -182,6 +237,8 @@
       document.getElementById('mode-pixel').textContent = c.pixel;
       document.getElementById('t-undo').textContent = c.undo;
       document.getElementById('t-clear').textContent = c.clear;
+      document.getElementById('t-ver-sum').textContent = c.verSum;
+      document.getElementById('t-ver-desc').textContent = c.verDesc;
       document.getElementById('t-footer').innerHTML = c.footer;
       const wmInput = document.getElementById('wm-text');
       if (!wmInput.value.trim() || wmInput.value === prevDef) wmInput.value = c.wmDefault;
@@ -215,12 +272,16 @@
       reader.readAsDataURL(file);
     }
 
+    // Downscale before pixel loop to stay safely under iOS Safari's ~16.7MP canvas limit (48MP iPhone photos)
     function toGrayscaleCanvas(img) {
+      const natW = img.naturalWidth || img.width || 1;
+      const natH = img.naturalHeight || img.height || 1;
+      const sc = Math.min(1, MAX_WORK_SIDE / Math.max(natW, natH));
       const c = document.createElement('canvas');
-      c.width = img.naturalWidth || img.width;
-      c.height = img.naturalHeight || img.height;
+      c.width = Math.max(1, Math.round(natW * sc));
+      c.height = Math.max(1, Math.round(natH * sc));
       const g = c.getContext('2d');
-      g.drawImage(img, 0, 0);
+      g.drawImage(img, 0, 0, c.width, c.height);
       const data = g.getImageData(0, 0, c.width, c.height);
       const px = data.data;
       for (let i = 0; i < px.length; i += 4) {
@@ -345,6 +406,101 @@
       ctx.restore();
     }
 
+    // --- Invisible LSB Steganography (Blue channel, MTST magic + CRC-16/CCITT) ---
+    function crc16(bytes) {
+      let crc = 0xFFFF;
+      for (let i = 0; i < bytes.length; i++) {
+        crc ^= bytes[i] << 8;
+        for (let b = 0; b < 8; b++) crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) & 0xFFFF : (crc << 1) & 0xFFFF;
+      }
+      return crc;
+    }
+
+    function embedStegoOnCanvas(canvas, msg) {
+      const payload = new TextEncoder().encode(msg.slice(0, 180));
+      const frame = new Uint8Array(4 + 2 + payload.length + 2);
+      frame[0] = 0x4D; frame[1] = 0x54; frame[2] = 0x53; frame[3] = 0x54; // "MTST"
+      frame[4] = (payload.length >> 8) & 0xFF;
+      frame[5] = payload.length & 0xFF;
+      frame.set(payload, 6);
+      const sum = crc16(payload);
+      frame[6 + payload.length] = (sum >> 8) & 0xFF;
+      frame[7 + payload.length] = sum & 0xFF;
+
+      const ctx = canvas.getContext('2d');
+      const totalBits = frame.length * 8;
+      if (canvas.width * canvas.height < totalBits) return;
+      const rows = Math.min(canvas.height, Math.ceil(totalBits / canvas.width));
+      const imgData = ctx.getImageData(0, 0, canvas.width, rows);
+      const px = imgData.data;
+      let bitIdx = 0;
+      for (let i = 0; i < frame.length; i++) {
+        for (let b = 7; b >= 0; b--) {
+          const bit = (frame[i] >> b) & 1;
+          const bPos = bitIdx * 4 + 2; // Blue channel LSB
+          px[bPos] = (px[bPos] & 0xFE) | bit;
+          bitIdx++;
+        }
+      }
+      ctx.putImageData(imgData, 0, 0);
+    }
+
+    function decodeStegoFromCanvas(canvas) {
+      const ctx = canvas.getContext('2d');
+      const maxReadBytes = 200;
+      const maxBits = maxReadBytes * 8;
+      const rows = Math.min(canvas.height, Math.ceil(maxBits / canvas.width));
+      const px = ctx.getImageData(0, 0, canvas.width, rows).data;
+      const readByte = byteIndex => {
+        let val = 0;
+        for (let b = 0; b < 8; b++) {
+          const p = (byteIndex * 8 + b) * 4 + 2;
+          if (p >= px.length) return 0;
+          val = (val << 1) | (px[p] & 1);
+        }
+        return val;
+      };
+      if (readByte(0) !== 0x4D || readByte(1) !== 0x54 || readByte(2) !== 0x53 || readByte(3) !== 0x54) return null;
+      const len = (readByte(4) << 8) | readByte(5);
+      if (len <= 0 || len > 180 || (len + 8) * 8 > canvas.width * canvas.height) return null;
+      const payload = new Uint8Array(len);
+      for (let i = 0; i < len; i++) payload[i] = readByte(6 + i);
+      const expected = (readByte(6 + len) << 8) | readByte(7 + len);
+      if (crc16(payload) !== expected) return null;
+      return new TextDecoder().decode(payload);
+    }
+
+    function verifyStegoFile(file) {
+      if (!file) return;
+      const out = document.getElementById('verify-out');
+      const reader = new FileReader();
+      reader.onload = e => {
+        const im = new Image();
+        im.onload = () => {
+          const c = document.createElement('canvas');
+          c.width = im.naturalWidth || im.width;
+          c.height = im.naturalHeight || im.height;
+          c.getContext('2d').drawImage(im, 0, 0);
+          const found = decodeStegoFromCanvas(c);
+          if (found) {
+            out.className = 'verify-out ok';
+            out.textContent = COPY[currentLang].verOk + ' ' + found;
+          } else {
+            out.className = 'verify-out miss';
+            out.textContent = COPY[currentLang].verMiss;
+          }
+        };
+        im.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function buildTraceString() {
+      const wm = (document.getElementById('wm-text').value || COPY[currentLang].wmDefault).trim();
+      const today = new Date().toISOString().slice(0, 10);
+      return `${wm} | ${today}`;
+    }
+
     function renderSheet() {
       const c = document.getElementById('sheet');
       const ctx = c.getContext('2d');
@@ -412,11 +568,22 @@
       });
     })();
 
-    function downloadPNG() {
+    function exportCanvasAsPNG(srcCanvas, filename) {
+      const out = document.createElement('canvas');
+      out.width = srcCanvas.width;
+      out.height = srcCanvas.height;
+      out.getContext('2d').drawImage(srcCanvas, 0, 0);
+      if (document.getElementById('stego-toggle').checked) {
+        embedStegoOnCanvas(out, buildTraceString());
+      }
       const a = document.createElement('a');
-      a.download = COPY[currentLang].outName;
-      a.href = document.getElementById('sheet').toDataURL('image/png');
+      a.download = filename;
+      a.href = out.toDataURL('image/png');
       a.click();
+    }
+
+    function downloadPNG() {
+      exportCanvasAsPNG(document.getElementById('sheet'), COPY[currentLang].outName);
     }
 
     // Export cropped PNG tightly around uploaded card(s) with 30px padding (contributed by @otger)
@@ -432,10 +599,7 @@
       out.width = maxX - minX;
       out.height = maxY - minY;
       out.getContext('2d').drawImage(sheet, minX, minY, out.width, out.height, 0, 0, out.width, out.height);
-      const a = document.createElement('a');
-      a.download = COPY[currentLang].outCropName;
-      a.href = out.toDataURL('image/png');
-      a.click();
+      exportCanvasAsPNG(out, COPY[currentLang].outCropName);
     }
 
     setLang(currentLang);
